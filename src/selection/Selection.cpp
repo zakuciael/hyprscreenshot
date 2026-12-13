@@ -19,14 +19,23 @@ constexpr double HANDLE_SIZE    = 8;
 
 void             CSelection::setScreens(std::vector<CBox>&& screens) {
     m_screens = std::move(screens);
-    m_bounds  = boundsOf(m_screens);
+    m_windows.clear();
+    m_bounds = boundsOf(m_screens);
     m_cursor.reset();
 
     clear();
 }
 
+void CSelection::setWindows(std::vector<CBox>&& windows) {
+    m_windows = std::move(windows);
+}
+
 const std::vector<CBox>& CSelection::screens() const {
     return m_screens;
+}
+
+const std::vector<CBox>& CSelection::windows() const {
+    return m_windows;
 }
 
 const std::optional<CBox>& CSelection::box() const {
@@ -255,7 +264,28 @@ void CSelection::moveTo(const Vector2D& pos) {
     m_box->y = std::clamp(TO.y, m_bounds.y, MAX.y);
 }
 
+std::optional<CBox> CSelection::windowAt(const Vector2D& pos) const {
+    std::optional<CBox> best;
+
+    for (const auto& w : m_windows) {
+        if (!w.containsPoint(pos))
+            continue;
+
+        if (!best || w.w * w.h < best->w * best->h)
+            best = w;
+    }
+
+    return best;
+}
+
 void CSelection::selectScreenAt(const Vector2D& pos) {
+    if (const auto WINDOW = windowAt(pos)) {
+        if (const auto VISIBLE = WINDOW->intersection(m_bounds); !VISIBLE.empty()) {
+            m_box = VISIBLE;
+            return;
+        }
+    }
+
     const auto IT = std::ranges::find_if(m_screens, [&pos](const auto& s) { return s.containsPoint(pos); });
     if (IT != m_screens.end())
         m_box = *IT;

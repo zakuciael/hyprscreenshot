@@ -4,6 +4,7 @@
 #include "../annotation/Annotations.hpp"
 #include "../annotation/BlurredScreens.hpp"
 #include "../annotation/Tools.hpp"
+#include "../capture/ActiveWindow.hpp"
 #include "../helpers/Logger.hpp"
 #include "../helpers/OS.hpp"
 #include "../ocr/Languages.hpp"
@@ -137,6 +138,9 @@ void CApp::resetSelection() {
     std::vector<CBox> screens;
     std::ranges::transform(*m_captures, std::back_inserter(screens), &SCapture::box);
     m_selection->setScreens(std::move(screens));
+
+    if (auto WINDOWS = Windows::query(); WINDOWS)
+        m_selection->setWindows(std::move(*WINDOWS));
 
     // there's nothing to switch back with
     m_tools->select(TOOL_POINTER);

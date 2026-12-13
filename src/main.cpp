@@ -1,4 +1,5 @@
 #include "app/App.hpp"
+#include "capture/ActiveWindow.hpp"
 #include "helpers/Logger.hpp"
 #include "helpers/OS.hpp"
 #include "ocr/Engine.hpp"
@@ -27,7 +28,8 @@ static bool registerOptions(CArgumentParser& parser) {
         parser.registerStringOption("region", "r", "Capture a region without selecting it, e.g. \"10,20 300x400\". In logical pixels, same as slurp") &&
         parser.registerStringOption("monitor", "m", "Capture a monitor without selecting it, e.g. DP-1") &&
         parser.registerBoolOption("all", "a", "Capture all monitors without selecting them") &&
-        parser.registerStringOption("action", "", "What to do with a region, a monitor or all of them: copy, save or copy,save (default)") &&
+        parser.registerBoolOption("window", "w", "Capture the focused window without selecting it, as it is on screen. Hyprland only") &&
+        parser.registerStringOption("action", "", "What to do with a region, a monitor, all of them or a window: copy, save or copy,save (default)") &&
         parser.registerStringOption("ocr", "", "Show the text in the selection, in these languages of tesseract, e.g. \"eng\" or \"eng+jpn\"") &&
         parser.registerBoolOption("stdout", "", "Write the image to stdout, instead of copying or saving it") &&
         parser.registerBoolOption("notify", "n", "Send a notification about how it went") && parser.registerBoolOption("help", "h", "Show the help menu");
@@ -38,12 +40,21 @@ static std::expected<std::optional<STarget>, std::string> targetFrom(CArgumentPa
     const auto REGION  = parser.getString("region");
     const auto MONITOR = parser.getString("monitor");
     const bool ALL     = parser.getBool("all").value_or(false);
+    const bool WINDOW  = parser.getBool("window").value_or(false);
 
-    if (REGION.has_value() + MONITOR.has_value() + ALL > 1)
-        return std::unexpected("Only one of --region, --monitor and --all can be used");
+    if (REGION.has_value() + MONITOR.has_value() + ALL + WINDOW > 1)
+        return std::unexpected("Only one of --region, --monitor, --all and --window can be used");
 
     if (ALL)
         return STarget{};
+
+    if (WINDOW) {
+        const auto BOX = ActiveWindow::query();
+        if (!BOX)
+            return std::unexpected(std::format("Can't use --window: {}", BOX.error()));
+
+        return STarget{.region = *BOX};
+    }
 
     if (MONITOR)
         return STarget{.monitor = std::string{*MONITOR}};
@@ -77,7 +88,7 @@ static std::expected<void, std::string> addOCROptions(CArgumentParser& parser, S
         return {};
 
     if (options.target)
-        return std::unexpected("--ocr can't be used with --region, --monitor or --all");
+        return std::unexpected("--ocr can't be used with --region, --monitor, --all or --window");
 
     if (parser.getBool("stdout"))
         return std::unexpected("--ocr can't be used with --stdout");
@@ -111,7 +122,7 @@ static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& pars
 
     if (const auto ACTION = parser.getString("action")) {
         if (!options.target)
-            return std::unexpected("--action needs one of --region, --monitor and --all");
+            return std::unexpected("--action needs one of --region, --monitor, --all and --window");
 
         if (parser.getBool("stdout"))
             return std::unexpected("--action can't be used with --stdout");

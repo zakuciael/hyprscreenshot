@@ -19,9 +19,13 @@ class CSelection {
     ~CSelection() = default;
 
     // clears the selection
-    void                                        setScreens(std::vector<Hyprutils::Math::CBox>&& screens);
+    void setScreens(std::vector<Hyprutils::Math::CBox>&& screens);
+
+    // for snapping a click to a window, like a screen
+    void                                        setWindows(std::vector<Hyprutils::Math::CBox>&& windows);
 
     const std::vector<Hyprutils::Math::CBox>&   screens() const;
+    const std::vector<Hyprutils::Math::CBox>&   windows() const;
     const std::optional<Hyprutils::Math::CBox>& box() const;
     bool                                        dragging() const;
 
@@ -73,8 +77,10 @@ class CSelection {
     void                                 resizeTo(const Hyprutils::Math::Vector2D& pos, bool constrained);
     Hyprutils::Math::Vector2D            constrain(const Hyprutils::Math::Vector2D& corner) const;
     void                                 selectScreenAt(const Hyprutils::Math::Vector2D& pos);
+    std::optional<Hyprutils::Math::CBox> windowAt(const Hyprutils::Math::Vector2D& pos) const;
 
     std::vector<Hyprutils::Math::CBox>   m_screens;
+    std::vector<Hyprutils::Math::CBox>   m_windows;
     Hyprutils::Math::CBox                m_bounds;
     std::optional<Hyprutils::Math::CBox> m_box;
 

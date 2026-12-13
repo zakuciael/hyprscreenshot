@@ -386,6 +386,48 @@ TEST_F(CSelectionTest, selectScreenIsIgnoredWhileDragging) {
     expectBox({100, 200, 200, 300});
 }
 
+TEST_F(CSelectionTest, clickSelectsAWindow) {
+    const CBox WINDOW       = {200, 200, 400, 300};
+    const CBox SMALLER      = {250, 250, 80, 80};
+    const CBox OTHER_SCREEN = {2000, 0, 200, 200};
+
+    m_selection.setWindows({WINDOW, SMALLER, OTHER_SCREEN});
+
+    drag({300, 300}, {300, 300});
+    expectBox(SMALLER);
+
+    drag({220, 220}, {220, 220});
+    expectBox(WINDOW);
+
+    // empty space is still the screen
+    drag({50, 150}, {50, 150});
+    expectBox(LEFT_SCREEN);
+}
+
+TEST_F(CSelectionTest, clickClipsAWindowToTheLayout) {
+    m_selection.setWindows({{3100, 1700, 200, 200}});
+
+    drag({3150, 1750}, {3150, 1750});
+    expectBox({3100, 1700, 100, 100});
+}
+
+TEST_F(CSelectionTest, dragDoesNotSnapToAWindow) {
+    m_selection.setWindows({{100, 200, 800, 600}});
+
+    drag({150, 250}, {300, 400});
+    expectBox({150, 250, 150, 150});
+}
+
+TEST_F(CSelectionTest, newScreensClearTheWindows) {
+    m_selection.setWindows({{100, 200, 50, 50}});
+    m_selection.setScreens({LEFT_SCREEN});
+
+    EXPECT_TRUE(m_selection.windows().empty());
+
+    drag({120, 220}, {120, 220});
+    expectBox(LEFT_SCREEN);
+}
+
 TEST_F(CSelectionTest, select) {
     m_selection.select({1800, 300, 200, 100});
     expectBox({1800, 300, 200, 100});
