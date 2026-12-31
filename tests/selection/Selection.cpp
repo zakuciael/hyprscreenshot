@@ -1,3 +1,4 @@
+#include "capture/ActiveWindow.hpp"
 #include "selection/Selection.hpp"
 
 #include <hyprtoolkit/window/Window.hpp>
@@ -402,6 +403,16 @@ TEST_F(CSelectionTest, clickSelectsAWindow) {
     // empty space is still the screen
     drag({50, 150}, {50, 150});
     expectBox(LEFT_SCREEN);
+}
+
+TEST_F(CSelectionTest, clickSelectsMaximizedWindowOverCoveredTile) {
+    m_selection.setWindows(Windows::parseClients(R"([
+        { "at": [960, 140], "size": [940, 1000], "mapped": true, "hidden": false, "visible": false },
+        { "at": [20, 140], "size": [1880, 1000], "visible": true, "fullscreen": 1 }
+    ])"));
+
+    drag({1400, 500}, {1400, 500});
+    expectBox({20, 140, 1880, 1000});
 }
 
 TEST_F(CSelectionTest, clickClipsAWindowToTheLayout) {

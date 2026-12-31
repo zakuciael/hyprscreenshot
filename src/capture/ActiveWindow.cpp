@@ -318,6 +318,10 @@ std::vector<CBox> Windows::parseClients(std::string_view reply, const std::vecto
         if (const auto HIDDEN = boolOf(*OBJ, "hidden"); HIDDEN && *HIDDEN)
             continue;
 
+        // A tile behind a maximized window can stay mapped with "hidden" set to false.
+        if (const auto VISIBLE = boolOf(*OBJ, "visible"); VISIBLE && !*VISIBLE)
+            continue;
+
         if (!workspaceIds.empty()) {
             const auto PINNED    = boolOf(*OBJ, "pinned").value_or(false);
             const auto WORKSPACE = objectOf(*OBJ, "workspace");

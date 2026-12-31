@@ -16,12 +16,12 @@ namespace ActiveWindow {
     std::expected<Hyprutils::Math::CBox, std::string> query();
 }
 
-// mapped windows that are on a visible workspace, from Hyprland's IPC
+// visible windows for click selection, from Hyprland's IPC
 namespace Windows {
     // from the reply to "j/monitors". Active and open special workspaces
     std::vector<int> parseActiveWorkspaces(std::string_view reply);
 
-    // from the reply to "j/clients". In the layout of all outputs, logical. All mapped ones if there are no workspace ids
+    // from the reply to "j/clients". In the layout of all outputs, logical. An empty list skips the workspace filter
     std::vector<Hyprutils::Math::CBox> parseClients(std::string_view reply, const std::vector<int>& workspaceIds = {});
 
     // asks Hyprland, blocking
